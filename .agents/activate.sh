@@ -15,11 +15,7 @@ _network_audit_activate() {
   # devenv marker is still exported. Re-export the environment in that case.
   local -x NETWORK_AUDIT_ACTIVATING=1
 
-  # Single-user Nix needs no daemon to survive an orb snapshot or resume.
-  if [[ -f "$HOME/.nix-profile/etc/profile.d/nix.sh" ]]; then
-    # shellcheck disable=SC1091
-    source "$HOME/.nix-profile/etc/profile.d/nix.sh" || return
-  fi
+  # The orb's /etc/profile.d/nix.sh already set up Nix for this login shell.
   local devenv="$HOME/.local/share/network-audit/devenv/bin/devenv"
   if [[ ! -x "$devenv" ]]; then
     printf 'network-audit: run .agents/setup to install devenv.\n' >&2

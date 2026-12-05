@@ -16,7 +16,7 @@ step() {
 
 install_prerequisites() {
   local package missing=()
-  for package in ca-certificates curl xz-utils bzip2 git unzip jq; do
+  for package in ca-certificates git unzip jq; do
     if [[ "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)" != 'install ok installed' ]]; then
       missing+=("$package")
     fi
@@ -27,29 +27,13 @@ install_prerequisites() {
   fi
 }
 
-install_nix() {
-  if [[ ! -x "$HOME/.nix-profile/bin/nix" ]]; then
-    local installer
-    installer="$(mktemp)"
-    curl --fail --silent --show-error --location --retry 3 \
-      https://releases.nixos.org/nix/nix-2.35.2/install -o "$installer"
-    printf '9adda97297d9e8ab360df95c729eabff4f4f93d6db091953c3a68f29e3fb130c  %s\n' "$installer" | sha256sum --check
-    sh "$installer" --no-daemon --yes --no-modify-profile --no-channel-add
-    rm -f "$installer"
+check_nix() {
+  # Orbs ship a single-user Nix with flakes enabled in /etc/nix/nix.conf.
+  if ! command -v nix >/dev/null; then
+    echo "Nix is missing; this setup expects the orb's preinstalled Nix." >&2
+    return 1
   fi
-  # The installer cannot modify the environment of this running script.
-  # shellcheck disable=SC1091
-  source "$HOME/.nix-profile/etc/profile.d/nix.sh"
-  mkdir -p "$HOME/.config/nix"
-  cat > "$HOME/.config/nix/network-audit.conf" <<'EOF'
-experimental-features = nix-command flakes
-build-users-group =
-sandbox = false
-EOF
-  touch "$HOME/.config/nix/nix.conf"
-  if ! grep -Fqx 'include network-audit.conf' "$HOME/.config/nix/nix.conf"; then
-    printf '\ninclude network-audit.conf\n' >> "$HOME/.config/nix/nix.conf"
-  fi
+  nix --version
 }
 
 install_devenv() {
@@ -86,7 +70,7 @@ if [[ -f sample-app/pubspec.yaml && ! -f sample-app/pubspec.lock ]]; then
 fi
 
 step 'System prerequisites' install_prerequisites
-step 'Nix (single-user, no daemon)' install_nix
+step 'Nix (provided by the orb)' check_nix
 step 'devenv from the locked nixpkgs revision' install_devenv
 step 'Realize development shell (Flutter, Android SDK/NDK, HAR Viewer and audit tools)' devenv --no-tui build shell
 step 'Flutter version and locked application dependencies' prepare_dependencies

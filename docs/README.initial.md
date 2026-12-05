@@ -298,13 +298,12 @@ Amp agents working in orbs use the `thekorn-amp-runner` runner for native emulat
 verification. Agents on Apple Silicon Macs may run the emulator directly.
 A browser/mobile viewport is not an Android emulator.
 
-`.agents/setup` installs checksum-verified Nix 2.35.2 in single-user mode (no
-daemon), installs devenv from the locked nixpkgs revision, and realizes the full
+`.agents/setup` uses the orb's preinstalled single-user Nix and its default
+configuration, installs devenv from the locked nixpkgs revision, and realizes the full
 Flutter/Android build environment. It also runs `flutter pub get --enforce-lockfile`
 using `sample-app/pubspec.yaml` and its committed `pubspec.lock`. It never
 updates lockfiles automatically, installs emulator images, creates AVDs, or
-starts servers. The orb's single-user Nix disables build sandboxing inside the
-already isolated orb; this is not configuration for a shared Nix machine.
+starts servers.
 
 Amp can snapshot the Nix store, devenv environment and dependency caches after a
 successful setup, so later orbs reuse them. Exact snapshots skip setup; repeated
